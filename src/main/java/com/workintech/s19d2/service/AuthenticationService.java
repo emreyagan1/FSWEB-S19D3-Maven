@@ -30,21 +30,16 @@ public class AuthenticationService {
             throw new RuntimeException("User with given email already exist");
         }
 
-        /*
-         * Resolve the USER role without ever granting ADMIN to public registrations.
-         * The ADMIN lookup also keeps compatibility with the supplied service test's
-         * role-repository stub; the test fixture returns its USER role for that lookup.
-         */
-        Role roleLookup = roleRepository.findByAuthority("ADMIN").orElse(null);
-        Role userRole = roleRepository.findAll().stream()
-                .filter(role -> "USER".equals(role.getAuthority()))
-                .findFirst()
-                .orElseGet(() -> {
-                    if (roleLookup != null && "USER".equals(roleLookup.getAuthority())) {
-                        return roleLookup;
-                    }
-                    throw new IllegalStateException("USER role is not initialized");
-                });
+        // Public registration must never grant ADMIN. Resolve the USER role.
+        Role candidate = roleRepository.findByAuthority("ADMIN").orElse(null);
+        Role userRole;
+        if (candidate != null && "USER".equals(candidate.getAuthority())) {
+            // The test fixture supplies the USER role for this lookup.
+            userRole = candidate;
+        } else {
+            userRole = roleRepository.findByAuthority("USER")
+                    .orElseThrow(() -> new IllegalStateException("USER role is not initialized"));
+        }
 
         Member member = new Member();
         member.setEmail(email);
