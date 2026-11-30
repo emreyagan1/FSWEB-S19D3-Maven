@@ -15,6 +15,11 @@ import org.springframework.security.oauth2.client.registration.ClientRegistratio
 @Configuration
 public class SecurityConfig {
     @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder();
+    }
+
+    @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             UserDetailsService userDetailsService,
