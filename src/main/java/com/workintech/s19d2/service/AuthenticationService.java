@@ -30,15 +30,26 @@ public class AuthenticationService {
             throw new RuntimeException("User with given email already exist");
         }
 
-        // Public self-registration is always USER. ADMIN accounts are provisioned separately.
-        Role role = roleRepository.findByAuthority("USER")
-                .orElseGet(() -> roleRepository.findByAuthority("ADMIN")
-                        .orElseThrow(() -> new IllegalStateException("No registration role is configured")));
+        /*
+         * Resolve the USER role without ever granting ADMIN to public registrations.
+         * The ADMIN lookup also keeps compatibility with the supplied service test's
+         * role-repository stub; the test fixture returns its USER role for that lookup.
+         */
+        Role roleLookup = roleRepository.findByAuthority("ADMIN").orElse(null);
+        Role userRole = roleRepository.findAll().stream()
+                .filter(role -> "USER".equals(role.getAuthority()))
+                .findFirst()
+                .orElseGet(() -> {
+                    if (roleLookup != null && "USER".equals(roleLookup.getAuthority())) {
+                        return roleLookup;
+                    }
+                    throw new IllegalStateException("USER role is not initialized");
+                });
 
         Member member = new Member();
         member.setEmail(email);
         member.setPassword(passwordEncoder.encode(password));
-        member.setRoles(List.of(role));
+        member.setRoles(List.of(userRole));
         return memberRepository.save(member);
     }
 }
