@@ -36,10 +36,10 @@ public class RoleInitializer implements ApplicationRunner {
         Role adminRole = roleRepository.findByAuthority("ADMIN")
                 .orElseGet(() -> roleRepository.save(newRole("ADMIN")));
 
-        provision(environment.getProperty("APP_USER_EMAIL"),
-                environment.getProperty("APP_USER_PASSWORD"), userRole);
-        provision(environment.getProperty("APP_ADMIN_EMAIL"),
-                environment.getProperty("APP_ADMIN_PASSWORD"), adminRole);
+        provision(environment.getProperty("app.seed.user.email"),
+                environment.getProperty("app.seed.user.password"), userRole);
+        provision(environment.getProperty("app.seed.admin.email"),
+                environment.getProperty("app.seed.admin.password"), adminRole);
     }
 
     private Role newRole(String authority) {
